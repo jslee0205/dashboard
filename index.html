@@ -66,7 +66,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #p2 .nm{font-weight:600;font-size:15px}
 #p2 .dt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #p2 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin-left:6px;font-weight:600}
-#p2 .t0{background:var(--okbg);color:var(--ok)}#p2 .t1{background:var(--midbg);color:var(--mid)}#p2 .t2{background:var(--nonebg);color:var(--none)}
+#p2 .t0{background:var(--okbg);color:var(--ok)}#p2 .t1{background:var(--midbg);color:var(--mid)}#p2 .t2{background:var(--nonebg);color:var(--none)}#p2 .t3{background:#fde8e8;color:#c92a2a}@media (prefers-color-scheme:dark){#p2 .t3{background:#3d1d1d;color:#ff8787}}
 #p2 .hist{grid-column:1/-1;display:none;border-top:1px dashed var(--bd);margin-top:8px;padding-top:8px;font-size:12px}
 #p2 .hist div{padding:2px 0;color:var(--sub)}
 #p2 .row.open .hist{display:block}
@@ -104,7 +104,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <div class="s" id="s2"></div>
 <div class="ctl">
 <input id="q2" placeholder="이름 검색">
-<button data-s="recent" class="on">최근 참여순</button><button data-s="old">오래된순</button><button data-s="name">이름순</button>
+<button data-s="left" class="on">잔여일순</button><button data-s="recent">최근 참여순</button><button data-s="old">오래된순</button><button data-s="name">이름순</button>
 </div>
 <div id="list2"></div>
 </div>
@@ -318,9 +318,13 @@ window.renderP1=render;load(RAW);
 
 /* ---------- 최종참여일자 (온라인 제외) ---------- */
 (function(){
-const MEMBERS="찌릿 계수 둥 루루 졍이 크앙 갑춘 강산 강인 거북 겨울 고래 곡 꾸꾸 누누 다일 담담 도동 동구 동동 두두 두둥 뚜비 루새 망고 모과 모리 모모 미미 민몽 민우 붕어빵 빵빵 사과 새우 선율 세로 수수 슬픈 시오 시온 양치 어피치 용과 워니 윤이 으차 응비 이누 이동규 이미 정크 제이 죠르디 주롱 준식 지니 직콩 징구 찐찐 쵸비 탄산 테리 투브 패스 피츄 하민 하잉 해리 흠이".split(" ");
-window.MEMBERS=MEMBERS;let info={},sort="recent",open=new Set(),NE=0;
+const MEMBERS="찌릿 계수 둥 루루 졍이 크앙 갑춘 강산 강인 거북 겨울 곡 꾸꾸 누누 다일 담담 도동 동구 동동 두두 두둥 뚜비 루새 망고 모과 모리 모모 미미 민몽 민우 붕어빵 빵빵 사과 새우 선율 세로 수수 슬픈 시오 시온 양치 어피치 용과 워니 윤이 으차 응비 이누 이동규 이미 정크 제이 죠르디 주롱 준식 지니 직콩 징구 찐찐 쵸비 탄산 테리 투브 패스 피츄 하민 하잉 핫산 해리 흠이".split(" ");
+window.MEMBERS=MEMBERS;let info={},sort="left",open=new Set(),NE=0;
 const $=id=>document.getElementById(id);
+/* 신규 회원 가입일 (없으면 기존 회원). 새 가입자는 여기에 추가 */
+const JOIN={"겨울":"2026-11-26","다일":"2026-12-04","담담":"2026-12-06","도동":"2026-12-01","두둥":"2026-12-02","뚜비":"2026-12-04","망고":"2026-11-29","모리":"2026-12-07","미미":"2026-11-29","빵빵":"2026-12-05","새우":"2026-12-03","양치":"2026-12-07","응비":"2026-12-01","정크":"2026-11-17","주롱":"2026-11-18","준식":"2026-11-28","쵸비":"2026-12-02","하민":"2026-12-02","핫산":"2026-12-08","해리":"2026-12-06"};
+const OLD_BASE="2026-11-01"; /* 기존 회원 중 참여 기록 없는 경우의 기준일 */
+const addMonths=(d,n)=>{const[y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(dd,last));return t.toISOString().slice(0,10)};
 const fmt=d=>d.replace(/-/g,". ");
 const dow=d=>"일월화수목금토"[new Date(d).getDay()];
 function build(){
@@ -333,7 +337,14 @@ function build(){
  E.forEach(e=>e.p.forEach(n=>{if(info[n])info[n].h.push(e)}));
  const base=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  const BASE=new Date(base);
- MEMBERS.forEach(n=>{const m=info[n];m.h.sort((x,y)=>y.d.localeCompare(x.d));m.last=m.h[0]||null;m.ago=m.last?Math.max(0,Math.round((BASE-new Date(m.last.d))/864e5)):null});
+ MEMBERS.forEach(n=>{const m=info[n];m.h.sort((x,y)=>y.d.localeCompare(x.d));m.last=m.h[0]||null;m.ago=m.last?Math.max(0,Math.round((BASE-new Date(m.last.d))/864e5)):null;
+  const j=JOIN[n];
+  /* 신규: 가입일은 있고, 가입일 이후 참여 기록이 아직 없는 회원. 참여하면 기존 회원으로 전환 */
+  m.isNew=!!j&&!m.h.some(e=>e.d>=j);
+  /* 기준일: 신규=가입일(1개월) / 기존=마지막 참여일, 기록 없으면 11/1 (2개월) */
+  m.ref=m.isNew?j:(m.last?m.last.d:OLD_BASE);
+  m.dl=addMonths(m.ref,m.isNew?1:2);
+  m.left=Math.round((new Date(m.dl)-BASE)/864e5)});
  $("s2").textContent=`기준일 ${fmt(base)} · 온라인 벙 제외 · 현재 회원 ${MEMBERS.length}명`;
  render();
 }
@@ -343,15 +354,19 @@ function render(){
  const L=m=>m.last?m.last.d:"";
  arr.sort((a,b)=>{
   if(sort==="name")return a.n.localeCompare(b.n,"ko");
+  if(sort==="left")return a.left-b.left||a.n.localeCompare(b.n,"ko");
   if(!a.last&&!b.last)return a.n.localeCompare(b.n,"ko");
   if(!a.last)return 1;if(!b.last)return -1;
   return sort==="old"?L(a).localeCompare(L(b)):L(b).localeCompare(L(a))||b.h.length-a.h.length;
  });
  $("list2").innerHTML=arr.map(m=>{
-  const tag=!m.last?'<span class="tag t2">기록 없음</span>':m.ago<=4?`<span class="tag t0">${m.ago===0?"오늘":m.ago+"일 전"}</span>`:`<span class="tag t1">${m.ago}일 전</span>`;
+  const lb=m.left<0?`${-m.left}일 초과`:m.left===0?"오늘 마감":`${m.left}일`;
+  const cls=m.left<=0?"t3":m.left<=7?"t1":"t0";
+  const tag=`<span class="tag ${cls}">잔여일자 ${lb}</span>`+(m.isNew?'<span class="tag t2">신규</span>':'');
+  const info2=`<div>${m.isNew?"신규 회원 (가입 "+fmt(JOIN[m.n])+", 1개월)":"기존 회원 (2개월)"} · 기준일 ${fmt(m.ref)}${m.last?"":" (참여 기록 없음)"} · 강퇴 예정 ${fmt(m.dl)}</div>`;
   const hist=m.h.map(e=>`<div>${fmt(e.d)} (${dow(e.d)}) · ${e.t} · ${e.k}${e.h===m.n?" · 벙주":""}</div>`).join("");
   return `<div class="row${open.has(m.n)?" open":""}" data-n="${m.n}">
-  <div class="nm">${m.n}${tag}</div><div class="dt">${m.last?fmt(m.last.d)+" ("+dow(m.last.d)+")":"-"}</div><div class="hist">${hist||"참여 기록 없음"}</div></div>`}).join("");
+  <div class="nm">${m.n}${tag}</div><div class="dt">${m.last?fmt(m.last.d)+" ("+dow(m.last.d)+")":"-"}</div><div class="hist">${info2}${hist}</div></div>`}).join("");
 }
 $("q2").oninput=render;
 document.querySelectorAll("#p2 button").forEach(b=>b.onclick=()=>{sort=b.dataset.s;document.querySelectorAll("#p2 button").forEach(x=>x.classList.toggle("on",x===b));render()});
