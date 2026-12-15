@@ -332,13 +332,14 @@ window.renderP1=render;load(RAW);
 
 /* ---------- 최종참여일자 (온라인 제외) ---------- */
 (function(){
-const MEMBERS="계수 둥 찌릿 크앙 갑춘 강산 강인 거북 겨울 곡 꾸꾸 누누 다일 담담 도동 동구 동동 두두 두둥 뚜비 루루 루새 망고 모과 모리 모모 미미 민몽 민우 붕어빵 빵빵 사과 새우 선율 세로 수수 슬픈 시오 시온 양치 용과 워니 윤이 으차 이누 이동규 이미 정크 제이 주롱 준식 지니 직콩 징구 찐찐 쵸비 탄산 테리 투브 패스 피츄 하민 하양 하잉 핫산 해리 흠이 묘묘 여포".split(" ");
+const MEMBERS="계수 둥 찌릿 크앙 강산 강인 거북 겨울 곡 꾸꾸 누누 다일 담담 동구 동동 두두 두둥 뚜비 루루 루새 망고 모과 모리 모모 묘묘 미미 민몽 민우 붕어빵 빵빵 사과 새우 선율 세로 수수 슬픈 시오 시온 여포 용과 워니 윤이 으차 이누 이동규 이미 정크 제이 주롱 준식 지니 직콩 징구 찐찐 탄산 테리 투브 패스 피츄 하민 하양 하잉 핫산 해리 흠이 지기 채도 정빈".split(" ");
 window.MEMBERS=MEMBERS;let info={},sort="left",open=new Set(),NE=0;
 const $=id=>document.getElementById(id);
 /* 신규 회원 가입일 (없으면 기존 회원). 새 가입자는 여기에 추가 */
-const JOIN={"겨울":"2026-11-26","다일":"2026-12-04","담담":"2026-12-06","도동":"2026-12-01","두둥":"2026-12-02","뚜비":"2026-12-04","망고":"2026-11-29","모리":"2026-12-07","미미":"2026-11-29","빵빵":"2026-12-05","새우":"2026-12-03","양치":"2026-12-07","정크":"2026-11-17","주롱":"2026-11-18","준식":"2026-11-28","쵸비":"2026-12-02","하민":"2026-12-02","하양":"2026-12-09","핫산":"2026-12-08","해리":"2026-12-06"};
+const JOIN={"겨울":"2026-11-26","다일":"2026-12-04","담담":"2026-12-06","뚜비":"2026-12-04","망고":"2026-11-29","모리":"2026-12-07","묘묘":"2026-12-10","미미":"2026-11-29","빵빵":"2026-12-05","새우":"2026-12-03","정크":"2026-11-17","주롱":"2026-11-18","준식":"2026-11-28","하민":"2026-12-02","하양":"2026-12-09","핫산":"2026-12-08","해리":"2026-12-06","지기":"2026-12-12","채도":"2026-12-15","정빈":"2026-12-15"};
 const OLD_BASE="2026-11-01"; /* 기존 회원 중 참여 기록 없는 경우의 기준일 */
 const addMonths=(d,n)=>{const[y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(dd,last));return t.toISOString().slice(0,10)};
+let base="";
 const fmt=d=>d.replace(/-/g,". ");
 const dow=d=>"일월화수목금토"[new Date(d).getDay()];
 function build(){
@@ -349,7 +350,7 @@ function build(){
  const E=[...ev.values()];NE=E.length;
  info=Object.fromEntries(MEMBERS.map(n=>[n,{n,h:[]}]));
  E.forEach(e=>e.p.forEach(n=>{if(info[n])info[n].h.push(e)}));
- const base=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+ base=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  const BASE=new Date(base);
  MEMBERS.forEach(n=>{const m=info[n];m.h.sort((x,y)=>y.d.localeCompare(x.d));m.last=m.h[0]||null;m.ago=m.last?Math.max(0,Math.round((BASE-new Date(m.last.d))/864e5)):null;
   const j=JOIN[n];
@@ -378,7 +379,9 @@ function render(){
   const cls=m.left<=0?"t3":m.left<=7?"t1":"t0";
   const tag=`<span class="tag ${cls}">잔여일자 ${lb}</span>`+(m.isNew?'<span class="tag t2">신규</span>':'');
   const info2=`<div>${m.isNew?"신규 회원 (가입 "+fmt(JOIN[m.n])+", 1개월)":"기존 회원 (2개월)"} · 기준일 ${fmt(m.ref)}${m.last?"":" (참여 기록 없음)"} · 강퇴 예정 ${fmt(m.dl)}</div>`;
-  const hist=m.h.map(e=>`<div>${fmt(e.d)} (${dow(e.d)}) · ${e.t} · ${e.k}${e.h===m.n?" · 벙주":""}</div>`).join("");
+  const ym=base.slice(0,7);
+  const mh=m.h.filter(e=>e.d.startsWith(ym));
+  const hist=(mh.length?"":`<div>${+ym.slice(5)}월 참여 기록 없음</div>`)+mh.map(e=>`<div>${fmt(e.d)} (${dow(e.d)}) · ${e.t} · ${e.k}${e.h===m.n?" · 벙주":""}</div>`).join("");
   return `<div class="row${open.has(m.n)?" open":""}" data-n="${m.n}">
   <div class="nm">${m.n}${tag}</div><div class="dt">${m.last?fmt(m.last.d)+" ("+dow(m.last.d)+")":"-"}</div><div class="hist">${info2}${hist}</div></div>`}).join("");
 }
